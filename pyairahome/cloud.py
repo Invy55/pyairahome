@@ -105,13 +105,13 @@ class Cloud:
 
     def login_with_credentials(self, username: str, password: str):
         """Login using username and password."""
-        self.logger.info(f"Attempting login with credentials for user: {username}")
+        self.logger.info("Attempting login with credentials")
         try:
             result = self._auth.login_credentials(username, password)
             self.logger.info("Login with credentials successful")
             return result
         except Exception as e:
-            self.logger.error(f"Login with credentials failed for user {username}: {e}", exc_info=True)
+            self.logger.error(f"Login with credentials failed: {type(e).__name__}: {e}", exc_info=True)
             raise
 
     def login_with_tokens(self, id_token: str, access_token: str, refresh_token: str):

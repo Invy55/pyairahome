@@ -44,7 +44,6 @@ class AiraHome:
         self.logger = logging.getLogger('pyairahome')
         if not self.logger.handlers:
             self.logger.addHandler(logging.NullHandler())
-        self.logger.setLevel(logging.DEBUG)  # Allow all levels, let handlers decide
 
         # Initialize cloud instance with reference to this class as parent
         self._cloud = None

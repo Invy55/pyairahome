@@ -15,11 +15,20 @@ from bleak import BleakScanner, BleakClient
 from bleak.backends.device import BLEDevice
 from .commands import CommandBase
 from .enums import GetDataType
+from .config import Settings
 from uuid import UUID
 from enum import Enum
+import logging
 import asyncio
 import os
 
+# Raw BLE frames used for integration development 
+# Logged below DEBUG, so they don't show in ha or user logs, to avoid sensitive data leaks.
+# Use `logging.getLogger("pyairahome.ble.raw").setLevel(pyairahome.config.Settings.RAW_LEVEL)`
+_raw_logger = logging.getLogger("pyairahome.ble.raw")
+def _raw(direction: str, characteristic: str, data: bytes) -> None:
+    if _raw_logger.isEnabledFor(Settings.RAW_LEVEL):
+        _raw_logger.log(Settings.RAW_LEVEL, "%s %s: %s", direction, characteristic, bytes(data).hex())
 
 class Ble:
     """A client to interact with Aira devices over Bluetooth Low Energy (BLE)."""
@@ -123,7 +132,8 @@ class Ble:
     def _on_notify(self, _sender: BleakGATTCharacteristic, data: bytearray):
         """Callback for handling notifications from the BLE device."""
         sender = str(_sender.uuid)
-        self.logger.debug(f"NOTIFY from {sender}: {data.hex()}")
+        self.logger.debug(f"NOTIFY from {sender}: {len(data)} bytes")
+        _raw("RX", sender, data)
 
         if sender == self._ah_i.insecure_characteristic:
             # insecure characteristic - normal messages
@@ -131,8 +141,7 @@ class Ble:
             try:
                 chunk.ParseFromString(data)
             except DecodeError:
-                self.logger.debug("Failed to parse BLE chunk. Possibly not a chunked message.")
-                self.logger.debug(f"Raw data: {data.hex()}")
+                self.logger.debug(f"Failed to parse BLE chunk ({len(data)} bytes). Possibly not a chunked message.")
                 return
 
             message_id = chunk.message_id.value.hex() # messages ids are stored as normal hex data
@@ -148,12 +157,12 @@ class Ble:
             try:
                 progress.ParseFromString(data)
             except DecodeError:
-                self.logger.debug("Failed to parse BLE command progress")
-                self.logger.debug(f"Raw data: {data.hex()}")
+                self.logger.debug(f"Failed to parse BLE command progress ({len(data)} bytes)")
                 return
 
-            self.logger.debug(f"Received BLE command progress: {progress}")
             command_id = progress.command_id.value.hex()
+            status = ",".join(fd.name for fd, _ in progress.ListFields() if fd.name not in ("command_id", "time", "aws_iot_received_time")) or "unknown"
+            self.logger.debug(f"Received BLE command progress: command_id={command_id}, status={status}")
             if not command_id in self._progress:
                 self._progress[command_id] = []
             self._progress[command_id].append(progress)
@@ -187,7 +196,6 @@ class Ble:
             raise BLEConnectionError("Not connected to any BLE device.")
 
         data = message.SerializeToString() # bytes
-        self.logger.debug(f"Original message: {data.hex()}")
         payload_size = self._ah_i.max_ble_chunk_size
 
         # chunk the message if it exceeds the payload size or if it must be encrypted, since encrypting will increase the size to 256 bytes
@@ -209,6 +217,7 @@ class Ble:
                     content=content
                 )
                 chunk_data = chunked_message.SerializeToString()
+                _raw("TX", characteristic, chunk_data)
                 try:
                     await asyncio.wait_for(
                         self._client.write_gatt_char(char_specifier=characteristic, data=chunk_data),
@@ -219,6 +228,7 @@ class Ble:
                 byte_offset += len(content)
         else:
             # send as single message
+            _raw("TX", characteristic, data)
             try:
                 await asyncio.wait_for(
                     self._client.write_gatt_char(char_specifier=characteristic, data=data),
@@ -227,7 +237,7 @@ class Ble:
             except asyncio.TimeoutError:
                 raise BLEConnectionError(f"Timeout writing BLE message to characteristic {characteristic} after {timeout}s.")
 
-        self.logger.debug(f"Sent BLE message on characteristic {characteristic} (length: {len(data)} bytes, chunks: {len(chunks)})")
+        self.logger.debug(f"Sent {message.DESCRIPTOR.full_name} on characteristic {characteristic}: {len(data)} bytes, encrypted={encrypt}, chunks={len(chunks)}")
 
     async def _wait_for_response(self, message_id: Uuid1 | None = None, command_id: Uuid1 | None = None, timeout: int = -1) -> bytes | AsyncGenerator:
         if timeout < 0:
