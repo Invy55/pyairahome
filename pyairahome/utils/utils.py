@@ -2,6 +2,7 @@
 # utils/utils.py
 from google.protobuf.json_format import MessageToDict
 from ..util.v1.local_date_time_pb2 import LocalDateTime
+from ..util.v1.year_month_pb2 import YearMonth
 from google.protobuf.timestamp_pb2 import Timestamp
 from google.protobuf.message import Message
 from ..util.v1 import uuid_pb2 as uuid1_pb2
@@ -90,6 +91,10 @@ class Utils:
     @staticmethod
     def datetime_to_localdatetime(dt):
         return LocalDateTime(year=dt.year, month=dt.month, day=dt.day, hour=dt.hour, minute=dt.minute, second=dt.second, nanos=getattr(dt, "nanos", 0))
+
+    @staticmethod
+    def datetime_to_yearmonth(dt):
+        return YearMonth(year=dt.year, month=dt.month)
 
     @staticmethod
     def convert_to_timestamp(timestamp: float | int | None) -> Timestamp:

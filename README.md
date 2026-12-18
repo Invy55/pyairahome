@@ -60,14 +60,14 @@ aira = AiraHome()
 # Cloud authentication
 aira.cloud.login_with_credentials("email@example.com", "password")
 
-# Get device information
-devices = aira.cloud.get_devices()
-device_id = devices["devices"][0]["id"]["value"]
-print(f"Found device: {device_id}")
+# Get household information
+user_account = aira.cloud.get_user_account()
+household_id = user_account["households"][0]["id"]["value"]
+print(f"Found household: {household_id}")
 
 # Get current device state
-states = aira.cloud.get_states(device_id)
-print(f"Current temperature: {states['heat_pump_states'][0]['current_hot_water_temperature']}")
+state = aira.cloud.get_state(household_id)
+print(f"Current temperature: {state['state']['current_hot_water_temperature']}")
 ```
 
 ### Cloud API Examples
@@ -81,27 +81,27 @@ aira.cloud.login_with_credentials("email@example.com", "password")
 # Alternative: Login with existing tokens
 # aira.cloud.login_with_tokens("id_token", "access_token", "refresh_token")
 
-# List all devices
-devices = aira.cloud.get_devices()
-print(f"Found {len(devices['devices'])} devices")
+# List all households
+user_account = aira.cloud.get_user_account()
+print(f"Found {len(user_account['households'])} households")
 
-# Get detailed heatpump information
-household_id = devices["devices"][0]["device_id"]["household_id"]["value"]
-device_details = aira.cloud.get_heatpump_details(household_id)
-print(f"DHW Tank Size: {device_details['heat_pump']['tank_size']}")
+# List the devices of a household with their details
+household_id = user_account["households"][0]["id"]["value"]
+devices = aira.cloud.get_devices(household_id)
+heat_pump = [device for device in devices["devices"] if "heat_pump_details" in device["details"]][0] # find the hp device
+print(f"DHW Tank Size: {heat_pump['details']['heat_pump_details']['tank_size']}")
 ```
 
 #### Monitoring and Control
 
 ```python
-# Get current device states
-device_id = devices["devices"][0]["id"]["value"]
-states = aira.cloud.get_states(device_id)
-print(states)
+# Get current device state
+state = aira.cloud.get_state(household_id)
+print(state)
 
 # Send commands to device
 from pyairahome.commands import Ping
-for update in aira.cloud.run_command(device_id, Ping()):
+for update in aira.cloud.run_command(household_id, Ping()):
     print(f"Command status: {update}")
 ```
 
@@ -130,12 +130,12 @@ else:
 
 ```python
 # Get processed data (Python dictionaries)
-devices = aira.cloud.get_devices(raw=False)  # Default
+devices = aira.cloud.get_devices(household_id, raw=False)  # Default
 print(type(devices))  # <class 'dict'>
 
 # Get raw protobuf data
-devices_raw = aira.cloud.get_devices(raw=True)
-print(type(devices_raw))  # <class 'pyairahome.device.v1.devices_pb2.GetDevicesResponse'>
+devices_raw = aira.cloud.get_devices(household_id, raw=True)
+print(type(devices_raw))  # <class 'pyairahome.device.v2.devices_pb2.GetDevicesResponse'>
 ```
 
 ### Complete Example
@@ -148,11 +148,11 @@ import time
 aira = AiraHome()
 aira.cloud.login_with_credentials("email@example.com", "password")
 
-# Get device information
-devices = aira.cloud.get_devices()
-if devices["devices"]:
-    device_id = devices["devices"][0]["id"]["value"]
-    print(f"Working with device: {device_id}")
+# Get household information
+user_account = aira.cloud.get_user_account()
+if user_account["households"]:
+    household_id = user_account["households"][0]["id"]["value"]
+    print(f"Working with household: {household_id}")
 
     # Try BLE connection for enhanced data
     try:
@@ -166,11 +166,11 @@ if devices["devices"]:
         print("Continuing with cloud-only mode...")
 
     # Monitor device state
-    states = aira.cloud.get_states(device_id)
-    print(f"Device status: {states}")
+    state = aira.cloud.get_state(household_id)
+    print(f"Device status: {state}")
 
 else:
-    print("No devices found")
+    print("No households found")
 ```
 
 > **Note**: Replace `"email@example.com"` and `"password"` with your actual Aira Home credentials. For BLE functionality, ensure you're within range of your Aira Brain.

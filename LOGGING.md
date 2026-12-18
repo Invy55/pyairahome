@@ -2,6 +2,8 @@
 
 PyAiraHome includes comprehensive logging for debugging and monitoring purposes. By default, logging is configured with a `NullHandler`, meaning no logs will be output unless you explicitly configure logging.
 
+The library doesn't set a level on its own logger: that is left to your application. To see debug output, set it yourself, e.g. `logging.getLogger("pyairahome").setLevel(logging.DEBUG)`.
+
 ## Basic Logging Setup
 
 To enable logging output, you can configure the logger before using PyAiraHome:
@@ -52,6 +54,26 @@ PyAiraHome uses the following log levels:
 - Connection/disconnection events
 - Data request operations
 - UUID parsing and device identification
+
+## Raw BLE frames (protocol work)
+
+> [!IMPORTANT]
+> Ble payloads aren't logged, not even in DEBUG since they could carry sensitive data.
+
+The exact bytes written to and received from the device go to a separate logger,
+`pyairahome.ble.raw`, at level 5 (`pyairahome.config.Settings.RAW_LEVEL`), below DEBUG. Normal debug
+logging never shows them; turn them on explicitly if needed. This is useful for protocol work, but be careful not to share these logs publicly.
+
+```python
+import logging
+from pyairahome.config import Settings
+
+logging.getLogger("pyairahome.ble.raw").setLevel(Settings.RAW_LEVEL)
+```
+
+Each line is `TX` or `RX` followed by `<characteristic>: <hex>`. Commands are
+logged as sent (RSA-encrypted); their plaintext is not logged. Frames still contain
+device data, so don't share these logs publicly.
 
 ## Example Log Output
 

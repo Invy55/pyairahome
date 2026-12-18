@@ -16,3 +16,4 @@ class Settings:
     DEFAULT_UUID_SELECTION = 0  # 0 = first
     BLE_NOTIFY_TIMEOUT = 8  # seconds
     MAX_BLE_CHUNK_SIZE = 245 # bytes
+    RAW_LEVEL = 5 # used as reference for ble raw logging

@@ -1,6 +1,7 @@
 """Commands for interacting with Aira Home devices."""
-from .device.heat_pump.command.v1.enable_disable_heating_cooling_pb2 import EnableHeatingFunction as _EnableHeatingFunction, DisableHeatingFunction as _DisableHeatingFunction, DisableCoolingFunction as _DisableCoolingFunction, EnableCoolingFunction as _EnableCoolingFunction
-from .device.heat_pump.command.v1.power_ct_clamp_setting_pb2 import PowerCtClampSetting as _PowerCtClampSetting, ThreePhaseCtClampSetting, SinglePhaseCtClampSetting
+from .device.heat_pump.command.v1.enable_disable_heating_cooling_pb2 import DisableHeatingFunction as _DisableHeatingFunction, EnableHeatingFunction as _EnableHeatingFunction, EnableCoolingFunction as _EnableCoolingFunction, DisableCoolingFunction as _DisableCoolingFunction
+from .device.heat_pump.command.v1.power_cloud_installation_pb2 import PowerCloudInstallationCollectState as _PowerCloudInstallationCollectState, PowerCloudInstallationCommand as _PowerCloudInstallationCommand
+from .device.heat_pump.command.v1.power_ct_clamp_setting_pb2 import PowerCtClampSetting as _PowerCtClampSetting, SinglePhaseCtClampSetting, ThreePhaseCtClampSetting
 from .device.heat_pump.command.v1.set_inline_heater_ambient_threshold_pb2 import SetInlineHeaterAmbientThreshold as _SetInlineHeaterAmbientThreshold
 from .device.heat_pump.command.v1.turn_signature_element_lights_off_pb2 import TurnSignatureElementLightsOff as _TurnSignatureElementLightsOff
 from .device.heat_pump.command.v1.clear_scheduled_heat_curve_delta_pb2 import ClearScheduledHeatCurveDeltas as _ClearScheduledHeatCurveDeltas
@@ -13,15 +14,15 @@ from .device.heat_pump.command.v1.set_scheduled_heat_curve_deltas_pb2 import Set
 from .device.heat_pump.command.v1.set_heating_cooling_thresholds_pb2 import SetHeatingCoolingThresholds as _SetHeatingCoolingThresholds
 from .device.heat_pump.command.v1.set_room_supply_setpoint_delta_pb2 import SetRoomSupplySetpointDelta as _SetRoomSupplySetpointDelta
 from .device.heat_pump.command.v1.clear_room_temp_setpoint_delta_pb2 import ClearRoomTempSetpointDelta as _ClearRoomTempSetpointDelta
-from .device.heat_pump.command.v1.power_cloud_installation_pb2 import PowerCloudInstallationCommand as _PowerCloudInstallationCommand
+from .device.heat_pump.command.v1.set_hp2_room_heating_regulator_pb2 import SetHp2RoomHeatingRegulator as _SetHp2RoomHeatingRegulator
 from .device.heat_pump.command.v1.deactivate_hot_water_boosting_pb2 import DeactivateHotWaterBoosting as _DeactivateHotWaterBoosting
 from .device.heat_pump.command.v1.set_energy_balance_thresholds_pb2 import SetEnergyBalanceThresholds as _SetEnergyBalanceThresholds
 from .device.heat_pump.command.v1.decommission_wall_thermostat_pb2 import DecommissionWallThermostat as _DecommissionWallThermostat
 from .device.heat_pump.command.v1.set_room_temp_setpoint_delta_pb2 import SetRoomTempSetpointDelta as _SetRoomTempSetpointDelta
 from .device.heat_pump.command.v1.activate_hot_water_boosting_pb2 import ActivateHotWaterBoosting as _ActivateHotWaterBoosting
 from .device.heat_pump.command.v1.power_facility_active_power_pb2 import PowerFacilityActivePower as _PowerFacilityActivePower
-from .device.heat_pump.command.v1.set_heat_curve_deltas_pb2 import SetHeatCurveDeltas as _SetHeatCurveDeltas, HeatCurveDeltas
-from .device.heat_pump.config.v1.ccv.v1.ccv_config_pb2 import AlarmThresholds, PumpSpeedSettings, SensorSources, InlineHeater
+from .device.heat_pump.command.v1.set_heat_curve_deltas_pb2 import HeatCurveDeltas, SetHeatCurveDeltas as _SetHeatCurveDeltas
+from .device.heat_pump.config.v1.ccv.v1.ccv_config_pb2 import InlineHeater, AlarmThresholds, SensorSources, PumpSpeedSettings
 from .device.heat_pump.command.v1.set_cool_curve_deltas_pb2 import CoolCurveDeltas, SetCoolCurveDeltas as _SetCoolCurveDeltas
 from .device.heat_pump.command.v1.set_diagnostic_poll_period_pb2 import SetDiagnosticPollPeriod as _SetDiagnosticPollPeriod
 from .device.heat_pump.command.v1.reset_legionella_schedule_pb2 import ResetLegionellaSchedule as _ResetLegionellaSchedule
@@ -30,18 +31,24 @@ from .device.heat_pump.command.v1.set_flow_alarm_thresholds_pb2 import SetFlowAl
 from .device.heat_pump.command.v1.disable_hot_water_heating_pb2 import DisableHotWaterHeating as _DisableHotWaterHeating
 from .device.heat_pump.command.v1.set_zone_setpoints_pb2 import SetZoneSetpoints as _SetZoneSetpoints, ZoneTemperatures
 from .device.heat_pump.command.v1.regenerate_thread_config_pb2 import RegenerateThreadConfig as _RegenerateThreadConfig
+from .device.heat_pump.command.v1.set_hp2_heat_curve_offset_pb2 import SetHp2HeatCurveOffset as _SetHp2HeatCurveOffset
+from .device.heat_pump.command.v1.set_hp2_dhw_mode_settings_pb2 import SetHp2DhwModeSettings as _SetHp2DhwModeSettings
+from .device.heat_pump.command.v1.set_hp2_cool_curve_offset_pb2 import SetHp2CoolCurveOffset as _SetHp2CoolCurveOffset
 from .device.heat_pump.command.v1.clear_dhw_setpoint_delta_pb2 import ClearDhwSetpointDelta as _ClearDhwSetpointDelta
 from .device.heat_pump.command.v1.enable_hot_water_heating_pb2 import EnableHotWaterHeating as _EnableHotWaterHeating
 from .device.heat_pump.command.v1.set_pump_speed_settings_pb2 import SetPumpSpeedSettings as _SetPumpSpeedSettings
 from .device.heat_pump.command.v1.set_inline_heater_steps_pb2 import SetInlineHeaterSteps as _SetInlineHeaterSteps
+from .device.heat_pump.command.v1.set_dhw_target_capacity_pb2 import SetDhwTargetCapacity as _SetDhwTargetCapacity
 from .device.heat_pump.command.v1.clear_heat_curve_delta_pb2 import ClearHeatCurveDeltas as _ClearHeatCurveDeltas
 from .device.heat_pump.command.v1.clear_cool_curve_delta_pb2 import ClearCoolCurveDeltas as _ClearCoolCurveDeltas
 from .device.heat_pump.command.v1.set_telemetry_interval_pb2 import SetTelemetryInterval as _SetTelemetryInterval
 from .device.heat_pump.command.v1.zone_heating_regulator_pb2 import ZoneHeatingRegulator as _ZoneHeatingRegulator
-from .device.heat_pump.config.v1.ccv.v1.heat_curve_pb2 import PiecewiseLinearHeatCurve, PiecewiseLinearCoolCurve
+from .device.heat_pump.command.v1.disable_flow_optimizer_pb2 import DisableFlowOptimizer as _DisableFlowOptimizer
+from .device.heat_pump.config.v1.ccv.v1.heat_curve_pb2 import PiecewiseLinearCoolCurve, PiecewiseLinearHeatCurve
 from .device.heat_pump.command.v1.set_dhw_setpoint_delta_pb2 import SetDhwSetpointDelta as _SetDhwSetpointDelta
 from .device.heat_pump.command.v1.update_lte_hysteresis_pb2 import UpdateLteHysteresis as _UpdateLteHysteresis
 from .device.heat_pump.command.v1.disable_force_heating_pb2 import DisableForceHeating as _DisableForceHeating
+from .device.heat_pump.command.v1.enable_flow_optimizer_pb2 import EnableFlowOptimizer as _EnableFlowOptimizer
 from .device.heat_pump.command.v1.set_wifi_credentials_pb2 import SetWifiCredentials as _SetWifiCredentials
 from .device.heat_pump.command.v1.run_legionella_cycle_pb2 import RunLegionellaCycle as _RunLegionellaCycle
 from .device.heat_pump.command.v1.enable_force_heating_pb2 import EnableForceHeating as _EnableForceHeating
@@ -49,13 +56,15 @@ from .device.heat_pump.command.v1.set_power_preference_pb2 import SetPowerPrefer
 from .device.heat_pump.command.v1.configure_heat_pump_pb2 import ConfigureHeatPump as _ConfigureHeatPump
 from .device.heat_pump.command.v1.disable_manual_mode_pb2 import DisableManualMode as _DisableManualMode
 from .device.heat_pump.command.v1.configure_time_zone_pb2 import ConfigureTimeZone as _ConfigureTimeZone
+from .device.heat_pump.command.v1.cls_installer_reset_pb2 import ClsInstallerReset as _ClsInstallerReset
 from .device.heat_pump.command.v1.acknowledge_errors_pb2 import AcknowledgeErrors as _AcknowledgeErrors
 from .device.heat_pump.command.v1.rotate_certificate_pb2 import RotateCertificate as _RotateCertificate
-from .device.heat_pump.command.v1.modbus_pb2 import ModbusRequest as _ModbusRequest, ModbusRegisterData
+from .device.heat_pump.command.v1.modbus_pb2 import ModbusRegisterData, ModbusRequest as _ModbusRequest
 from .device.heat_pump.command.v1.set_sensor_sources_pb2 import SetSensorSources as _SetSensorSources
 from .device.heat_pump.command.v1.power_export_limit_pb2 import PowerExportLimit as _PowerExportLimit
 from .device.heat_pump.command.v1.power_import_limit_pb2 import PowerImportLimit as _PowerImportLimit
 from .device.heat_pump.command.v1.power_charge_limit_pb2 import PowerChargeLimit as _PowerChargeLimit
+from .device.heat_pump.command.v1.set_hp2_heat_curve_pb2 import SetHp2HeatCurve as _SetHp2HeatCurve
 from .device.heat_pump.command.v1.install_firmware_pb2 import InstallFirmware as _InstallFirmware
 from .device.heat_pump.command.v1.disconnect_wifi_pb2 import DisconnectWiFi as _DisconnectWiFi
 from .device.heat_pump.command.v1.remove_schedule_pb2 import RemoveSchedule as _RemoveSchedule
@@ -63,8 +72,10 @@ from .device.heat_pump.command.v1.power_soc_limit_pb2 import PowerSocLimits as _
 from .device.heat_pump.command.v1.clear_away_mode_pb2 import ClearAwayMode as _ClearAwayMode
 from .device.heat_pump.command.v1.set_heat_curves_pb2 import SetHeatCurves as _SetHeatCurves
 from .device.heat_pump.command.v1.set_cool_curves_pb2 import SetCoolCurves as _SetCoolCurves
-from .device.heat_pump.command.v1.set_dhcp_pb2 import DhcpOff, DhcpOn, SetDhcp as _SetDhcp
+from .device.heat_pump.command.v1.configure_g100_pb2 import ConfigureG100 as _ConfigureG100
+from .device.heat_pump.command.v1.set_dhcp_pb2 import DhcpOn, SetDhcp as _SetDhcp, DhcpOff
 from .device.heat_pump.command.v1.set_flow_meter_pb2 import SetFlowMeter as _SetFlowMeter
+from .device.heat_pump.command.v1.cls_user_reset_pb2 import ClsUserReset as _ClsUserReset
 from .device.heat_pump.command.v1.factory_reset_pb2 import FactoryReset as _FactoryReset
 from .device.heat_pump.command.v1.update_system_pb2 import UpdateSystem as _UpdateSystem
 from .device.heat_pump.command.v1.reboot_device_pb2 import RebootDevice as _RebootDevice
@@ -73,8 +84,8 @@ from .device.heat_pump.command.v1.update_linux_pb2 import UpdateLinux as _Update
 from .device.heat_pump.command.v1.add_schedule_pb2 import AddSchedule as _AddSchedule
 from .device.heat_pump.command.v1.forbid_lte_pb2 import ForbidLte as _ForbidLte
 from .device.heat_pump.command.v1.allow_lte_pb2 import AllowLte as _AllowLte
-from .device.heat_pump.command.v1.ping_pb2 import Ping as _Ping
 from .device.heat_pump.command.v1.command_source_pb2 import CommandSource
+from .device.heat_pump.command.v1.ping_pb2 import Ping as _Ping
 from .device.heat_pump.config.v1.config_pb2 import Config
 from .device.heat_pump.command.v1 import command_pb2
 from google.protobuf.timestamp_pb2 import Timestamp
@@ -82,8 +93,8 @@ from google.protobuf.duration_pb2 import Duration
 from .schedule.v1.schedule_pb2 import Schedule
 from google.protobuf.message import Message
 from .util.v1.time_zone_pb2 import TimeZone
-from .utils import Utils
 from typing import Iterable
+from .utils import Utils
 import os
 
 
@@ -98,7 +109,7 @@ class CommandBase:
 
     def to_message(self) -> Message:
         return self._message
-
+    
     def to_bytes(self) -> bytes:
         return self._message.SerializeToString()
 
@@ -1324,4 +1335,217 @@ class PowerChargeLimit(CommandBase):
     @property
     def _message(self):
         return _PowerChargeLimit(battery_product_id=self.battery_product_id, soc_min=self.soc_min, soc_max=self.soc_max)
+
+class EnableFlowOptimizer(CommandBase):
+    """
+    `EnableFlowOptimizer` command.
+
+    ### Parameters:
+
+    `mode` : builtins.int
+    """
+    def __init__(self, mode: int) -> None:
+        self._field = "enable_flow_optimizer"
+        self.mode = mode
+
+    @property
+    def _message(self):
+        return _EnableFlowOptimizer(mode=self.mode)
+
+class DisableFlowOptimizer(CommandBase):
+    """
+    `DisableFlowOptimizer` command.
+
+    ### Parameters:
+
+    `mode` : builtins.int
+    """
+    def __init__(self, mode: int) -> None:
+        self._field = "disable_flow_optimizer"
+        self.mode = mode
+
+    @property
+    def _message(self):
+        return _DisableFlowOptimizer(mode=self.mode)
+
+class PowerCloudInstallationCollectState(CommandBase):
+    """
+    `PowerCloudInstallationCollectState` command.
+    """
+    def __init__(self) -> None:
+        self._field = "collect_power_installation_state"
+
+    @property
+    def _message(self):
+        return _PowerCloudInstallationCollectState()
+
+class SetHp2HeatCurve(CommandBase):
+    """
+    `SetHp2HeatCurve` command.
+
+    ### Parameters:
+
+    `curve_zone_1` : builtins.int
+
+    `curve_zone_2` : builtins.int
+    """
+    def __init__(self, curve_zone_1: int, curve_zone_2: int) -> None:
+        self._field = "set_hp2_heat_curve"
+        self.curve_zone_1 = curve_zone_1
+        self.curve_zone_2 = curve_zone_2
+
+    @property
+    def _message(self):
+        return _SetHp2HeatCurve(curve_zone_1=self.curve_zone_1, curve_zone_2=self.curve_zone_2)
+
+class SetHp2HeatCurveOffset(CommandBase):
+    """
+    `SetHp2HeatCurveOffset` command.
+
+    ### Parameters:
+
+    `offset_zone_1` : builtins.float
+
+    `offset_zone_2` : builtins.float
+    """
+    def __init__(self, offset_zone_1: float, offset_zone_2: float) -> None:
+        self._field = "set_hp2_heat_curve_offset"
+        self.offset_zone_1 = offset_zone_1
+        self.offset_zone_2 = offset_zone_2
+
+    @property
+    def _message(self):
+        return _SetHp2HeatCurveOffset(offset_zone_1=self.offset_zone_1, offset_zone_2=self.offset_zone_2)
+
+class SetHp2DhwModeSettings(CommandBase):
+    """
+    `SetHp2DhwModeSettings` command.
+
+    ### Parameters:
+
+    `comfort_delta_percent` : builtins.int
+
+    `eco_delta_percent` : builtins.int
+
+    `normal_delta_percent` : builtins.int
+    """
+    def __init__(self, comfort_delta_percent: int, eco_delta_percent: int, normal_delta_percent: int) -> None:
+        self._field = "set_hp2_dhw_mode_settings"
+        self.comfort_delta_percent = comfort_delta_percent
+        self.eco_delta_percent = eco_delta_percent
+        self.normal_delta_percent = normal_delta_percent
+
+    @property
+    def _message(self):
+        return _SetHp2DhwModeSettings(comfort_delta_percent=self.comfort_delta_percent, eco_delta_percent=self.eco_delta_percent, normal_delta_percent=self.normal_delta_percent)
+
+class SetHp2RoomHeatingRegulator(CommandBase):
+    """
+    `SetHp2RoomHeatingRegulator` command.
+
+    ### Parameters:
+
+    `p_gain_zone_1` : builtins.float
+
+    `i_gain_zone_1` : builtins.int
+
+    `d_gain_zone_1` : builtins.int
+
+    `p_gain_zone_2` : builtins.float
+
+    `i_gain_zone_2` : builtins.int
+
+    `d_gain_zone_2` : builtins.int
+    """
+    def __init__(self, p_gain_zone_1: float, i_gain_zone_1: int, d_gain_zone_1: int, p_gain_zone_2: float, i_gain_zone_2: int, d_gain_zone_2: int) -> None:
+        self._field = "set_hp2_room_heating_regulator"
+        self.p_gain_zone_1 = p_gain_zone_1
+        self.i_gain_zone_1 = i_gain_zone_1
+        self.d_gain_zone_1 = d_gain_zone_1
+        self.p_gain_zone_2 = p_gain_zone_2
+        self.i_gain_zone_2 = i_gain_zone_2
+        self.d_gain_zone_2 = d_gain_zone_2
+
+    @property
+    def _message(self):
+        return _SetHp2RoomHeatingRegulator(p_gain_zone_1=self.p_gain_zone_1, i_gain_zone_1=self.i_gain_zone_1, d_gain_zone_1=self.d_gain_zone_1, p_gain_zone_2=self.p_gain_zone_2, i_gain_zone_2=self.i_gain_zone_2, d_gain_zone_2=self.d_gain_zone_2)
+
+class SetHp2CoolCurveOffset(CommandBase):
+    """
+    `SetHp2CoolCurveOffset` command.
+
+    ### Parameters:
+
+    `offset_zone_1` : builtins.float
+
+    `offset_zone_2` : builtins.float
+    """
+    def __init__(self, offset_zone_1: float, offset_zone_2: float) -> None:
+        self._field = "set_hp2_cool_curve_offset"
+        self.offset_zone_1 = offset_zone_1
+        self.offset_zone_2 = offset_zone_2
+
+    @property
+    def _message(self):
+        return _SetHp2CoolCurveOffset(offset_zone_1=self.offset_zone_1, offset_zone_2=self.offset_zone_2)
+
+class SetDhwTargetCapacity(CommandBase):
+    """
+    `SetDhwTargetCapacity` command.
+
+    ### Parameters:
+
+    `dhw_target_capacity` : builtins.float
+    """
+    def __init__(self, dhw_target_capacity: float) -> None:
+        self._field = "set_dhw_target_capacity"
+        self.dhw_target_capacity = dhw_target_capacity
+
+    @property
+    def _message(self):
+        return _SetDhwTargetCapacity(dhw_target_capacity=self.dhw_target_capacity)
+
+class ConfigureG100(CommandBase):
+    """
+    `ConfigureG100` command.
+
+    ### Parameters:
+
+    `enable` : device.heat_pump.command.v1.configure_g100_pb2.Enable
+
+    `disable` : device.heat_pump.command.v1.configure_g100_pb2.Disable
+    """
+    def __init__(self, enable: _ConfigureG100.Enable | None = None, disable: _ConfigureG100.Disable | None = None) -> None:
+        self._field = "configure_g100"
+        self.enable = enable
+        self.disable = disable
+
+    @property
+    def _message(self):
+        _group0_args = {k: v for k, v in {"enable": self.enable, "disable": self.disable}.items() if v is not None}
+        if len(_group0_args) != 1:
+            raise ValueError("Exactly one of 'enable', 'disable' must be provided for ConfigureG100.")
+        return _ConfigureG100(**_group0_args)
+
+class ClsUserReset(CommandBase):
+    """
+    `ClsUserReset` command.
+    """
+    def __init__(self) -> None:
+        self._field = "cls_user_reset"
+
+    @property
+    def _message(self):
+        return _ClsUserReset()
+
+class ClsInstallerReset(CommandBase):
+    """
+    `ClsInstallerReset` command.
+    """
+    def __init__(self) -> None:
+        self._field = "cls_installer_reset"
+
+    @property
+    def _message(self):
+        return _ClsInstallerReset()
 

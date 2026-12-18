@@ -44,7 +44,6 @@ class AiraHome:
         self.logger = logging.getLogger('pyairahome')
         if not self.logger.handlers:
             self.logger.addHandler(logging.NullHandler())
-        self.logger.setLevel(logging.DEBUG)  # Allow all levels, let handlers decide
 
         # Initialize cloud instance with reference to this class as parent
         self._cloud = None
@@ -97,19 +96,26 @@ class AiraHome:
             self.logger.debug("Certificate or UUID not available, fetching from cloud")
             error_context = "Failed to initialize BLE"
             try:
-                devices = self.cloud.get_devices(raw=False)
-                if len(devices["devices"])-1 < self.default_uuid_selection:
-                    error_msg = f"Default UUID selection index {self.default_uuid_selection} is out of range for available devices ({len(devices['devices'])}). Please adjust using default_uuid_selection parameter when initiating AiraHome class."
+                user_account = self.cloud.get_user_account(raw=False)
+                if len(user_account["households"])-1 < self.default_uuid_selection:
+                    error_msg = f"Default UUID selection index {self.default_uuid_selection} is out of range for available households ({len(user_account['households'])}). Please adjust using default_uuid_selection parameter when initiating AiraHome class."
                     self.logger.error(error_msg)
                     raise BLEInitializationError(error_msg)
 
-                device = devices["devices"][self.default_uuid_selection]
-                self.uuid = device["id"]["value"]
-                household_id = device["device_id"]["household_id"]["value"]
+                household = user_account["households"][self.default_uuid_selection]
+                self.uuid = household["heat_pump"]["id"]["value"]
+                household_id = household["id"]["value"]
                 self.logger.debug(f"Selected device UUID: {self.uuid}")
 
-                device_details = self.cloud.get_heatpump_details(household_id, raw=False)
-                cert_status = self.ble.add_certificate(device_details["heat_pump"]["certificate"]
+                # the certificate used for BLE commands is stored on the CM device of the household
+                devices = self.cloud.get_devices(household_id, raw=False)
+                cm_devices = [device for device in devices["devices"] if "cm_details" in device.get("details", {})]
+                if not cm_devices:
+                    error_msg = f"No CM device with a certificate found for household {household_id}."
+                    self.logger.error(error_msg)
+                    raise BLEInitializationError(error_msg)
+
+                cert_status = self.ble.add_certificate(cm_devices[0]["details"]["cm_details"]["certificate"]
                 ["certificate_pem"])
                 if not cert_status:
                     error_msg = "Failed to add certificate for BLE initialization."
