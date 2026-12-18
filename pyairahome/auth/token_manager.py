@@ -35,6 +35,11 @@ class TokenManager:
         self.refresh_tokens()
         return self.u.id_token
 
+    def get_cognito_id(self):
+        """Get the cognito id (sub claim of the ID token) after validating it."""
+        self.refresh_tokens()
+        return self.u.id_claims["sub"]
+
     def dict(self):
         """Get a dictionary representation of the tokens."""
         return {

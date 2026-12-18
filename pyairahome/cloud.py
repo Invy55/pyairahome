@@ -2,10 +2,10 @@
 # cloud.py
 from .device.heat_pump.statistics.v1 import service_pb2 as stats_service_pb2, service_pb2_grpc as stats_service_pb2_grpc
 from .device.heat_pump.cloud.v1 import service_pb2 as cloud_service_pb2, service_pb2_grpc as cloud_service_pb2_grpc
+from .user_account.v2 import user_account_pb2, user_account_pb2_grpc
 from .device.v1.device_identifier_pb2 import DeviceType
 from grpc import secure_channel, ssl_channel_credentials
-from .device.v1 import devices_pb2, devices_pb2_grpc
-from .device.v1 import device_identifier_pb2
+from .device.v2 import devices_pb2, devices_pb2_grpc
 from google.protobuf.message import Message
 from .commands import CommandBase
 from datetime import datetime
@@ -38,6 +38,7 @@ class Cloud:
         self._devices_stub = devices_pb2_grpc.DevicesServiceStub(self._channel)
         self._cloud_service_stub = cloud_service_pb2_grpc.HeatPumpCloudServiceStub(self._channel)
         self._stats_service_stub = stats_service_pb2_grpc.HeatPumpStatisticsServiceStub(self._channel)
+        self._user_account_stub = user_account_pb2_grpc.UserAccountServiceStub(self._channel)
 
     def close(self):
         """Closes the underlying gRPC channel."""
@@ -56,6 +57,10 @@ class Cloud:
     def _get_id_token(self):
         """Get the ID token from the TokenManager."""
         return self._auth.get_tokens().get_id_token()
+
+    def _get_cognito_id(self):
+        """Get the cognito id of the logged in user from the TokenManager."""
+        return self._auth.get_tokens().get_cognito_id()
 
     def _get_metadatas(self) -> tuple[tuple[str, str], ...]:
         """Create Metadatas instance with the current settings."""
@@ -126,16 +131,78 @@ class Cloud:
             raise
 
     ###
+    # User methods
+    ###
+
+    # User ro methods
+    def get_user_account(self, raw: bool = False) -> dict | Message:
+        """
+        Returns the account of the authenticated user and the households it belongs to. Each household contains its id, needed by the heatpump methods, and the id of its heat pump.
+        Use `raw=True` to get the raw gRPC response.
+
+        ### Parameters
+
+        `raw` : bool, optional
+            If True, returns the raw gRPC response. Defaults to False.
+
+        ### Returns
+
+        dict | GetUserAccountByCognitoIdResponse (Message)
+            When `raw=False`: A dictionary containing the user account and its households.
+            When `raw=True`: The raw gRPC GetUserAccountByCognitoIdResponse protobuf message.
+
+            Example of the expected response content regardless of the `raw` parameter:
+            ```
+{'households': [{'facility_id': {'value': '012e4567-e89b-12d3-a456-426614174000'},
+                 'heat_pump': {'id': {'value': '123e4567-e89b-12d3-a456-426614174000'}},
+                 'id': {'value': '456e4567-e89b-12d3-a456-426614174000'},
+                 'name': 'Home',
+                 'residents': [{'email': 'user@example.com',
+                                'engagement_user_id': {'value': '789e4567-e89b-12d3-a456-426614174000'},
+                                'family_name': 'White',
+                                'given_name': 'John',
+                                'household_id': {'value': '456e4567-e89b-12d3-a456-426614174000'},
+                                'role': 'ROLE_OWNER'}]}],
+ 'user_account': {'cognito_id': {'value': '345e4567-e89b-12d3-a456-426614174000'},
+                  'email': 'user@example.com',
+                  'family_name': 'White',
+                  'given_name': 'John',
+                  'locale': 'LOCALE_IT',
+                  'market': 'MARKET_IT',
+                  'notification_enabled': True,
+                  'user_id': {'value': '789e4567-e89b-12d3-a456-426614174000'},
+                  ...}}
+            ```
+
+        ### Examples
+
+        >>> AiraHome().cloud.get_user_account(raw=False)
+        """
+
+        request = user_account_pb2.GetUserAccountByCognitoIdRequest(cognito_id=Utils.convert_str_to_v2(self._get_cognito_id()))
+
+        return self.call_service(
+            self._user_account_stub,
+            "GetUserAccountByCognitoId",
+            request,
+            raw=raw
+        )
+
+    ###
     # Heatpump methods
     ###
 
     # Heatpump ro methods
-    def get_devices(self, raw: bool = False) -> dict | Message: #TODO implement heat_pump_id and household_id filters
+    def get_devices(self, household_id: str, raw: bool = False) -> dict | Message: # uuid_format: v2
         """
-        Returns the list of devices associated with the authenticated user.
+        Returns the list of devices of a specific household by its household ID. Household IDs can be found using `get_user_account`.
+        The heat pump device carries its details (e.g. tank size), the CM device carries the certificate used for BLE commands.
         Use `raw=True` to get the raw gRPC response.
 
         ### Parameters
+
+        `household_id` : str
+            Household id in UUID format. E.g., '456e4567-e89b-12d3-a456-426614174000'.
 
         `raw` : bool, optional
             If True, returns the raw gRPC response. Defaults to False.
@@ -148,31 +215,37 @@ class Cloud:
 
             Example of the expected response content regardless of the `raw` parameter:
             ```
-{'devices': [{'device_id': {'household_id': {'value': '456e4567-e89b-12d3-a456-426614174000'},
+{'devices': [{'details': {'heat_pump_details': {'tank_size': 'WATER_TANK_SIZE_300_LITERS'}},
+              'device_id': {'household_id': {'value': '456e4567-e89b-12d3-a456-426614174000'},
                             'local_id': '',
-                            'type': 'DEVICE_TYPE_HEAT_PUMP'},
-              'id': {'value': '123e4567-e89b-12d3-a456-426614174000'},
-              'online': {'online': True,
-                         'time': datetime.datetime(2025, 9, 18, 19, 40, 22, 363000)}}]}
+                            'type': 'DEVICE_TYPE_HEAT_PUMP'}},
+             {'details': {'cm_details': {'certificate': {'certificate_pem': '-----BEGIN '
+                                                                            'CERTIFICATE-----\n'
+                                                                            '...certificate content...\n'
+                                                                            '-----END '
+                                                                            'CERTIFICATE-----\n'}}},
+              'device_id': {'household_id': {'value': '456e4567-e89b-12d3-a456-426614174000'},
+                            'local_id': '123e4567-e89b-12d3-a456-426614174000',
+                            'type': 'DEVICE_TYPE_CM'}}]}
             ```
 
         ### Examples
 
-        >>> AiraHome().cloud.get_devices(raw=False)
+        >>> AiraHome().cloud.get_devices("456e4567-e89b-12d3-a456-426614174000", raw=False)
         """
 
-        request = devices_pb2.GetDevicesRequest()
+        request = devices_pb2.GetDevicesRequest(household_id=Utils.convert_str_to_v2(household_id))
 
         return self.call_service(
-            self._devices_stub, 
-            "GetDevices", 
+            self._devices_stub,
+            "GetDevices",
             request,
             raw=raw
         )
 
-    def get_heatpump_details(self, household_id: str, _type: Enum | int = DeviceType.DEVICE_TYPE_HEAT_PUMP, local_id: str = "", raw: bool = False) -> dict | Message: # uuid_format: v2
+    def get_state(self, household_id: str, raw: bool = False) -> dict | Message: # uuid_format: v2
         """
-        Returns the details of a specific heat pump by its household ID, type, and local ID. Type defaults to HEAT_PUMP and local ID defaults to an empty string, since I haven't seen other types or local IDs in the wild yet.
+        Returns the state of the heat pump of a specific household by its household ID, together with the online status of its CM. Household IDs can be found using `get_user_account`.
         Use `raw=True` to get the raw gRPC response.
 
         ### Parameters
@@ -180,100 +253,41 @@ class Cloud:
         `household_id` : str
             Household id in UUID format. E.g., '456e4567-e89b-12d3-a456-426614174000'.
 
-        `_type` : int, optional
-            The device type. Defaults to DEVICE_TYPE_HEAT_PUMP.
-
-        `local_id` : str, optional
-            The local ID of the device. Defaults to an empty string, it's unclear what this could be.
-
         `raw` : bool, optional
             If True, returns the raw gRPC response. Defaults to False.
 
         ### Returns
 
-        dict | GetHeatPumpDetailsResponse (Message)
-            When `raw=False`: A dictionary containing some details for the given heat pump.
-            When `raw=True`: The raw gRPC GetHeatPumpDetailsResponse protobuf message.
+        dict | GetStateResponse (Message)
+            When `raw=False`: A dictionary containing most states for the given household's heat pump.
+            When `raw=True`: The raw gRPC GetStateResponse protobuf message.
 
             Example of the expected response content regardless of the `raw` parameter:
             ```
-{'heat_pump': {'certificate': {'certificate_pem': '-----BEGIN '
-                                                  'CERTIFICATE-----\n'
-                                                  '...certificate content...\n'
-                                                  '-----END '
-                                                  'CERTIFICATE-----\n'},
-               'id': {'value': '123e4567-e89b-12d3-a456-426614174000'},
-               'tank_size': 'WATER_TANK_SIZE_300_LITERS'}}
-            ```
-        ### Examples
-
-        >>> AiraHome().cloud.get_heatpump_details("456e4567-e89b-12d3-a456-426614174000", raw=False)
-        """
-
-        device_identifier = device_identifier_pb2.DeviceIdentifier(
-            household_id=Utils.convert_str_to_v2(household_id),
-            type=getattr(_type, 'value', _type),
-            local_id=local_id
-        )
-
-        request = devices_pb2.GetHeatPumpDetailsRequest(id=device_identifier)
-
-        return self.call_service(
-            self._devices_stub,
-            "GetHeatPumpDetails",
-            request,
-            raw=raw
-        )
-
-    def get_states(self, device_ids: str | list[str], raw: bool = False) -> dict | Message: # uuid_format: v1
-        """
-        Returns the states of a specific device by its ID or a list of devices by their IDs.
-        Use `raw=True` to get the raw gRPC response.
-
-        ### Parameters
-
-        `device_ids` : str | list[str]
-            Heat pump(s) id(s) in UUID format. E.g., '123e4567-e89b-12d3-a456-426614174000'.
-
-        `raw` : bool, optional
-            If True, returns the raw gRPC response. Defaults to False.
-
-        ### Returns
-
-        dict | GetStatesResponse (Message)
-            When `raw=False`: A dictionary containing most states for the given device.
-            When `raw=True`: The raw gRPC GetDevicesResponse protobuf message.
-
-            Example of the expected response content regardless of the `raw` parameter:
-            ```
-{'heat_pump_states': [{'allowed_pump_mode_state': 'PUMP_MODE_STATE_IDLE',
-                       'aws_iot_received_time': datetime.datetime(2025, 9, 23, 7, 17, 57, 122747),
-                       'configured_pump_modes': 'PUMP_MODE_STATE_HEATING_COOLING',
-                       'cool_curve_deltas': {},
-                       'cool_curves': {...},
-                       'current_hot_water_temperature': 23.4,
-                       'current_outdoor_temperature': 22.5,
-                       'current_pump_mode_state': {...}
-                       ...]}
+{'cm_online': {'online': True,
+               'time': datetime.datetime(2025, 9, 23, 7, 17, 57, 122747)},
+ 'state': {'allowed_pump_mode_state': 'PUMP_MODE_STATE_IDLE',
+           'aws_iot_received_time': datetime.datetime(2025, 9, 23, 7, 17, 57, 122747),
+           'configured_pump_modes': 'PUMP_MODE_STATE_HEATING_COOLING',
+           'cool_curve_deltas': {},
+           'cool_curves': {...},
+           'current_hot_water_temperature': 23.4,
+           'current_outdoor_temperature': 22.5,
+           'current_pump_mode_state': {...},
+           'heat_pump_id': {'value': '123e4567-e89b-12d3-a456-426614174000'},
+           ...}}
             ```
 
         ### Examples
 
-        >>> AiraHome().cloud.get_states("123e4567-e89b-12d3-a456-426614174000", raw=False)
+        >>> AiraHome().cloud.get_state("456e4567-e89b-12d3-a456-426614174000", raw=False)
         """
 
-        if isinstance(device_ids, list):
-            heat_pump_ids = []
-            for device_id in device_ids:
-                heat_pump_ids.append(Utils.convert_uuid_from_v2(device_id))
-        else:
-            heat_pump_ids = [Utils.convert_uuid_from_v2(device_ids)]
-
-        request = devices_pb2.GetStatesRequest(heat_pump_ids=heat_pump_ids)
+        request = devices_pb2.GetStateRequest(household_id=Utils.convert_str_to_v2(household_id))
 
         return self.call_service(
             self._devices_stub,
-            "GetStates",
+            "GetState",
             request,
             raw=raw
         )
@@ -350,16 +364,16 @@ class Cloud:
         )
 
     # Heatpump wo methods
-    def send_command(self, device_id: str, command_in: CommandBase, timestamp: float | int | None = None, raw: bool = False) -> dict | Message: # uuid_format: v1
+    def send_command(self, household_id: str, command_in: CommandBase, timestamp: float | int | None = None, raw: bool = False) -> dict | Message: # uuid_format: v2
         """
         (Use aira.cloud.run_command for convenience)
-        Send a command to a specific device by its ID. The command must be one of the supported commands found under pyairahome.commands. Command parameters can be set using the command class instance.
+        Send a command to the heat pump of a specific household by its household ID. Household IDs can be found using `get_user_account`. The command must be one of the supported commands found under pyairahome.commands. Command parameters can be set using the command class instance.
         Use `raw=True` to get the raw gRPC response.
 
         ### Parameters
 
-        `device_id` : str
-            Heat pump id in UUID format. E.g., '123e4567-e89b-12d3-a456-426614174000'.
+        `household_id` : str
+            Household id in UUID format. E.g., '456e4567-e89b-12d3-a456-426614174000'.
 
         `command_in` : pyairahome.commands.*
             The command to send. Must be one of the supported commands found under pyairahome.commands.
@@ -385,18 +399,16 @@ class Cloud:
         >>> from google.protobuf.duration_pb2 import Duration
         >>> from pyairahome.commands import ActivateHotWaterBoosting
         >>> command_in = ActivateHotWaterBoosting(hot_water_boost_duration=Duration(seconds=3600)) # 1 hour boost
-        >>> AiraHome().cloud.send_command("123e4567-e89b-12d3-a456-426614174000", command_in, raw=False)
+        >>> AiraHome().cloud.send_command("456e4567-e89b-12d3-a456-426614174000", command_in, raw=False)
         """
-
-        heat_pump_id = Utils.convert_uuid_from_v2(device_id)
 
         command = CommandBase.build_command(command_in, timestamp)
 
-        request = cloud_service_pb2.SendCommandRequest(heat_pump_id=heat_pump_id,
-                                                       command=command)
+        request = devices_pb2.SendCommandRequest(household_id=Utils.convert_str_to_v2(household_id),
+                                                 command=command)
 
         return self.call_service(
-            self._cloud_service_stub,
+            self._devices_stub,
             "SendCommand",
             request,
             raw=raw
@@ -451,14 +463,14 @@ class Cloud:
 
         return map(Utils.convert_to_dict, response)
 
-    def run_command(self, device_id: str, command_in: CommandBase, timestamp: float | int | None = None, raw: bool = False) -> Generator[dict | Message, None, None]: # uuid_format: v1
+    def run_command(self, household_id: str, command_in: CommandBase, timestamp: float | int | None = None, raw: bool = False) -> Generator[dict | Message, None, None]: # uuid_format: v2
         """
         Run a command and stream its progress until completion. This is a convenience method that combines send_command and stream_command_progress. The command must be one of the supported commands found under pyairahome.commands. Command parameters can be set using the command class instance.
         Use `raw=True` to get the raw gRPC response.
         ### Parameters
 
-        `device_id` : str
-            Heat pump id in UUID format. E.g., '123e4567-e89b-12d3-a456-426614174000'.
+        `household_id` : str
+            Household id in UUID format. E.g., '456e4567-e89b-12d3-a456-426614174000'.
 
         `command_in` : pyairahome.commands.*
             The command to send. Must be one of the supported commands found under pyairahome.commands.
@@ -487,10 +499,10 @@ class Cloud:
         >>> from google.protobuf.duration_pb2 import Duration
         >>> from pyairahome.commands import ActivateHotWaterBoosting
         >>> command_in = ActivateHotWaterBoosting(hot_water_boost_duration=Duration(seconds=3600)) # 1 hour boost
-        >>> AiraHome().cloud.run_command("123e4567-e89b-12d3-a456-426614174000", command_in, raw=False)
+        >>> AiraHome().cloud.run_command("456e4567-e89b-12d3-a456-426614174000", command_in, raw=False)
         """
 
-        send_response = self.send_command(device_id, command_in, timestamp, raw=False)
+        send_response = self.send_command(household_id, command_in, timestamp, raw=False)
         command_id = send_response['command_id']['value']
 
         def progress_dict_generator():
@@ -506,3 +518,23 @@ class Cloud:
                 last_received = process_dict
 
         return progress_dict_generator()
+
+    ###
+    # Deprecated methods
+    ###
+
+    def get_heatpump_details(self, household_id: str, _type: Enum | int = DeviceType.DEVICE_TYPE_HEAT_PUMP, local_id: str = "", raw: bool = False) -> dict | Message: # uuid_format: v2
+        """
+        Deprecated: GetHeatPumpDetails was removed from the Aira API. Use `get_devices` instead, its response contains the heat pump details and the certificate.
+        Always raises DeprecationWarning.
+        """
+
+        raise DeprecationWarning("get_heatpump_details was removed from the Aira API. Use get_devices(household_id) instead.")
+
+    def get_states(self, device_ids: str | list[str], raw: bool = False) -> dict | Message: # uuid_format: v1
+        """
+        Deprecated: GetStates was removed from the Aira API. Use `get_state` instead, it takes the household id found using `get_user_account`.
+        Always raises DeprecationWarning.
+        """
+
+        raise DeprecationWarning("get_states was removed from the Aira API. Use get_state(household_id) instead.")
