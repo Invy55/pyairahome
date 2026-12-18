@@ -308,7 +308,7 @@ class Cloud:
             Heat pump id in UUID format. E.g., '123e4567-e89b-12d3-a456-426614174000'.
 
         `granularity` : Enum | int
-            The granularity of the insights, can be unspecified, hourly, daily, monthly. Use pyairahome.enums.Granularity.GRANULARITY_* for values (Granularity.GRANULARITY_DAILY, Granularity.GRANULARITY_HOURLY, Granularity.GRANULARITY_MONTHLY).
+            The granularity of the insights, can be hourly, daily, monthly. Use pyairahome.enums.Granularity.GRANULARITY_* for values (Granularity.GRANULARITY_DAILY, Granularity.GRANULARITY_HOURLY, Granularity.GRANULARITY_MONTHLY). The backend rejects GRANULARITY_UNSPECIFIED and GRANULARITY_QUARTER_HOURLY for this method.
 
         `start_time` : datetime, optional
             The start time for the insights. If None, defaults to the backend's default.

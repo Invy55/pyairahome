@@ -10,7 +10,7 @@ def snake_case_to_camel_case(name):
 def is_repeated_message_field(command_type, field_name) -> bool:
     """True for repeated composite (message) fields (e.g. google._upb._message.RepeatedCompositeContainer)"""
     descriptor = command_type.DESCRIPTOR.fields_by_name[field_name]
-    return descriptor.label == FieldDescriptor.LABEL_REPEATED and descriptor.type == FieldDescriptor.TYPE_MESSAGE
+    return descriptor.is_repeated and descriptor.type == FieldDescriptor.TYPE_MESSAGE
 
 def get_oneof_groups(command_type) -> dict:
     # map oneof with at least 2 members
@@ -182,6 +182,11 @@ print(used_packages)
 
 # TODO CHECK COLLISIONS IN FUTURE
 imports = ["from google.protobuf.message import Message\n"]
+# used by CommandBase.build_command
+imports.append("from .device.heat_pump.command.v1.command_source_pb2 import CommandSource\n")
+imports.append("from .device.heat_pump.command.v1 import command_pb2\n")
+imports.append("from .utils import Utils\n")
+imports.append("import os\n")
 if uses_iterable:
     imports.append("from typing import Iterable\n")
 for module_name, class_names in used_packages.items():
@@ -208,6 +213,16 @@ class CommandBase:
     
     def to_bytes(self) -> bytes:
         return self._message.SerializeToString()
+
+    @staticmethod
+    def build_command(command_in: "CommandBase", timestamp: float | int | None = None) -> command_pb2.Command:
+        \"\"\"Build the protobuf Command envelope wrapping `command_in`, with a random command_id and the given/current timestamp.\"\"\"
+        command = command_pb2.Command()
+        command.command_id.value = os.urandom(16)
+        command.time.CopyFrom(Utils.convert_to_timestamp(timestamp))
+        command.command_source = CommandSource.COMMAND_SOURCE_APP_CONTROL
+        getattr(command, command_in.get_field()).MergeFrom(command_in.to_message())
+        return command
 
 """)
 
